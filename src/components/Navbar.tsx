@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import logo from "../assets/logo.png";
 
 const links = [
   { to: "/", label: "Home", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
@@ -10,7 +11,9 @@ const links = [
 export default function Navbar() {
   return (
     <nav className="flex w-16 flex-col items-center gap-2 border-r border-border bg-surface-light py-4">
-      <div className="mb-4 text-xl font-bold text-accent">A</div>
+      <NavLink to="/" className="mb-4" title="AniShelf">
+        <img src={logo} alt="AniShelf" className="h-9 w-9 rounded-md" />
+      </NavLink>
       {links.map((link) => (
         <NavLink
           key={link.to}

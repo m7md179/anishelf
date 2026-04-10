@@ -1,6 +1,15 @@
-# AniShelf
+<p align="center">
+  <img src="src/assets/logo.png" alt="AniShelf" width="160" />
+</p>
 
-A native desktop anime tracker that replaces the terminal-only [ani-cli](https://github.com/pystardust/ani-cli) workflow with a real GUI — search, browse, track progress, and launch episodes from one app. Built on Tauri 2.0 with a Go sidecar and SQLite, fully offline-first.
+<h1 align="center">AniShelf</h1>
+
+<p align="center">
+  A native desktop anime tracker that replaces the terminal-only
+  <a href="https://github.com/pystardust/ani-cli">ani-cli</a> workflow with a real GUI —
+  search, browse, track progress, and launch episodes from one app.
+  Built on Tauri 2.0 with a Go sidecar and SQLite, fully offline-first.
+</p>
 
 ## Features
 
