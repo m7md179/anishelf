@@ -71,7 +71,11 @@ func (h *WatchHandler) launchAniCli(w http.ResponseWriter, req models.WatchReque
 
 	cmd := exec.Command(aniCliPath, args...)
 	// ani-cli probes TERM to decide on colors; give it something reasonable.
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color")
+	// When the app is launched from Finder/Dock on macOS, PATH is minimal
+	// (/usr/bin:/bin:/usr/sbin:/sbin) and Homebrew tools that ani-cli shells
+	// out to — mpv, fzf, curl, yt-dlp, etc — won't be found, so playback
+	// silently fails. Prepend the standard Homebrew bin dirs.
+	cmd.Env = buildAniCliEnv()
 
 	// Allocate a pty so ani-cli has a controlling terminal without opening
 	// Terminal.app. The player (IINA/mpv/VLC) is launched detached via `open -a`,
@@ -108,6 +112,37 @@ func (h *WatchHandler) launchAniCli(w http.ResponseWriter, req models.WatchReque
 	}()
 
 	writeJSON(w, http.StatusOK, map[string]bool{"launched": true})
+}
+
+// buildAniCliEnv returns an environment for ani-cli with a PATH that includes
+// the common Homebrew locations so its dependencies resolve even when the
+// parent process was launched from Finder/Dock (which gives minimal PATH).
+func buildAniCliEnv() []string {
+	extraPaths := []string{
+		"/opt/homebrew/bin",
+		"/opt/homebrew/sbin",
+		"/usr/local/bin",
+		"/usr/local/sbin",
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		extraPaths = append(extraPaths, filepath.Join(home, ".local", "bin"))
+	}
+
+	env := os.Environ()
+	injected := false
+	for i, e := range env {
+		if strings.HasPrefix(e, "PATH=") {
+			cur := strings.TrimPrefix(e, "PATH=")
+			env[i] = "PATH=" + strings.Join(extraPaths, ":") + ":" + cur
+			injected = true
+			break
+		}
+	}
+	if !injected {
+		env = append(env, "PATH="+strings.Join(extraPaths, ":")+":/usr/bin:/bin:/usr/sbin:/sbin")
+	}
+	env = append(env, "TERM=xterm-256color")
+	return env
 }
 
 func playerRunning() bool {
