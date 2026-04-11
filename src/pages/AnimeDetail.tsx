@@ -1,12 +1,68 @@
 import { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useAnimeDetail } from "../hooks/useAnimeDetail";
 import { useEpisodes } from "../hooks/useEpisodes";
 import { useAddToLibrary, useUpdateProgress } from "../hooks/useLibrary";
 import EpisodeList from "../components/EpisodeList";
 import StatusBadge from "../components/StatusBadge";
 import LoadingSpinner from "../components/LoadingSpinner";
-import type { Episode, LibraryStatus } from "../lib/types";
+import type { Episode, LibraryStatus, RelatedAnime } from "../lib/types";
+
+function formatRelationType(t: string): string {
+  return t
+    .toLowerCase()
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+function RelatedCard({ item }: { item: RelatedAnime }) {
+  const navigate = useNavigate();
+  const title = item.title_english ?? item.title_romaji;
+  return (
+    <button
+      onClick={() => navigate(`/anime/${item.id}`)}
+      className="group flex flex-col overflow-hidden rounded-lg bg-surface-light text-left transition-transform hover:scale-[1.02]"
+    >
+      <div className="relative aspect-[3/4] overflow-hidden">
+        {item.cover_url ? (
+          <img
+            src={item.cover_url}
+            alt={title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-surface-lighter text-xs text-text-secondary">
+            No Image
+          </div>
+        )}
+        {item.relation_type && (
+          <div className="absolute left-1 top-1 rounded bg-accent/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+            {formatRelationType(item.relation_type)}
+          </div>
+        )}
+        {item.average_score != null && (
+          <div className="absolute right-1 top-1 rounded bg-black/70 px-1 py-0.5 text-[10px] font-medium text-white">
+            {item.average_score}%
+          </div>
+        )}
+      </div>
+      <div className="p-2">
+        <h4
+          className="line-clamp-2 text-xs font-medium text-text-primary"
+          title={title}
+        >
+          {title}
+        </h4>
+        <p className="mt-0.5 text-[10px] text-text-secondary">
+          {item.format ?? "—"}
+          {item.total_episodes ? ` · ${item.total_episodes} ep` : ""}
+        </p>
+      </div>
+    </button>
+  );
+}
 
 const statuses: LibraryStatus[] = [
   "watching",
@@ -223,6 +279,34 @@ export default function AnimeDetail() {
           />
         </div>
       </div>
+
+      {/* Relations — prequels, sequels, spin-offs, etc. */}
+      {anime.relations && anime.relations.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-text-primary">
+            Relations
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {anime.relations.map((r) => (
+              <RelatedCard key={`rel-${r.id}`} item={r} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Recommendations — "if you liked this, try …" */}
+      {anime.recommendations && anime.recommendations.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-text-primary">
+            Recommendations
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {anime.recommendations.map((r) => (
+              <RelatedCard key={`rec-${r.id}`} item={r} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

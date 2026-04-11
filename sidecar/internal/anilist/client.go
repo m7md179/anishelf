@@ -54,6 +54,36 @@ type mediaItem struct {
 	AverageScore *int     `json:"averageScore"`
 	Genres       []string `json:"genres"`
 	Description  *string  `json:"description"`
+	Relations    *struct {
+		Edges []struct {
+			RelationType string       `json:"relationType"`
+			Node         relatedMedia `json:"node"`
+		} `json:"edges"`
+	} `json:"relations,omitempty"`
+	Recommendations *struct {
+		Nodes []struct {
+			MediaRecommendation *relatedMedia `json:"mediaRecommendation"`
+		} `json:"nodes"`
+	} `json:"recommendations,omitempty"`
+}
+
+// relatedMedia is the shape returned for both relations.edges.node and
+// recommendations.nodes.mediaRecommendation. It's intentionally a narrow
+// subset — just enough to render a clickable card.
+type relatedMedia struct {
+	ID    int    `json:"id"`
+	Type  string `json:"type"`
+	Title struct {
+		Romaji  string  `json:"romaji"`
+		English *string `json:"english"`
+	} `json:"title"`
+	CoverImage struct {
+		Large *string `json:"large"`
+	} `json:"coverImage"`
+	Format       *string `json:"format"`
+	Episodes     *int    `json:"episodes"`
+	AverageScore *int    `json:"averageScore"`
+	Status       *string `json:"status"`
 }
 
 type SearchFilters struct {
@@ -158,7 +188,7 @@ func (c *Client) GetAnime(id int) (*models.Anime, error) {
 	}
 
 	m := resp.Data.Media
-	return &models.Anime{
+	out := &models.Anime{
 		AnilistID:    m.ID,
 		TitleRomaji:  m.Title.Romaji,
 		TitleEnglish: m.Title.English,
@@ -169,7 +199,44 @@ func (c *Client) GetAnime(id int) (*models.Anime, error) {
 		AiringStatus:  m.Status,
 		Genres:        m.Genres,
 		Synopsis:      m.Description,
-	}, nil
+	}
+
+	// Relations — only keep ANIME entries, since manga/novel sources can't
+	// navigate to an AnimeDetail page in this app.
+	if m.Relations != nil {
+		for _, e := range m.Relations.Edges {
+			if e.Node.Type != "ANIME" {
+				continue
+			}
+			out.Relations = append(out.Relations, toRelatedAnime(e.Node, e.RelationType))
+		}
+	}
+
+	// Recommendations — skip nil mediaRecommendation (AniList can return them).
+	if m.Recommendations != nil {
+		for _, n := range m.Recommendations.Nodes {
+			if n.MediaRecommendation == nil || n.MediaRecommendation.Type != "ANIME" {
+				continue
+			}
+			out.Recommendations = append(out.Recommendations, toRelatedAnime(*n.MediaRecommendation, ""))
+		}
+	}
+
+	return out, nil
+}
+
+func toRelatedAnime(r relatedMedia, relationType string) models.RelatedAnime {
+	return models.RelatedAnime{
+		ID:            r.ID,
+		RelationType:  relationType,
+		TitleRomaji:   r.Title.Romaji,
+		TitleEnglish:  r.Title.English,
+		CoverURL:      r.CoverImage.Large,
+		Format:        r.Format,
+		TotalEpisodes: r.Episodes,
+		AverageScore:  r.AverageScore,
+		AiringStatus:  r.Status,
+	}
 }
 
 func (c *Client) doQuery(query string, variables map[string]any) ([]byte, error) {

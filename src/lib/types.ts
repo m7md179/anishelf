@@ -24,6 +24,21 @@ export interface Anime {
   started_at: string | null;
   completed_at: string | null;
   updated_at: string;
+  relations?: RelatedAnime[];
+  recommendations?: RelatedAnime[];
+}
+
+export interface RelatedAnime {
+  id: number;
+  /** Only present on entries from `relations` (PREQUEL, SEQUEL, SPIN_OFF, …). */
+  relation_type?: string;
+  title_romaji: string;
+  title_english: string | null;
+  cover_url: string | null;
+  format?: string | null;
+  total_episodes: number | null;
+  average_score: number | null;
+  airing_status: string | null;
 }
 
 export interface Episode {

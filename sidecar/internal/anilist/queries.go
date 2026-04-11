@@ -119,6 +119,35 @@ query ($id: Int) {
     startDate {
       year
     }
+    relations {
+      edges {
+        relationType(version: 2)
+        node {
+          id
+          type
+          format
+          title { romaji english }
+          coverImage { large }
+          episodes
+          averageScore
+          status
+        }
+      }
+    }
+    recommendations(sort: RATING_DESC, perPage: 12) {
+      nodes {
+        mediaRecommendation {
+          id
+          type
+          format
+          title { romaji english }
+          coverImage { large }
+          episodes
+          averageScore
+          status
+        }
+      }
+    }
   }
 }
 `
